@@ -187,7 +187,7 @@ class HybridJudge:
 
         try:
             return template.format(**context)
-        except (KeyError, ValueError):
+        except (IndexError, KeyError, TypeError, ValueError):
             return template
 
     async def _evaluate_llm(

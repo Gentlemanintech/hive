@@ -328,6 +328,74 @@ class TestHybridJudge:
         assert judgment.rule_matched == "high_priority"
         assert judgment.action == JudgmentAction.ESCALATE
 
+    def test_feedback_template_index_error_fallback(self):
+        """Malformed template with positional placeholder should not crash."""
+        judge = HybridJudge()
+        judge.add_rule(
+            EvaluationRule(
+                id="malformed_feedback_index",
+                description="Matches and uses malformed feedback template",
+                condition="True",
+                action=JudgmentAction.RETRY,
+                feedback_template="Retry attempt {0}",
+            )
+        )
+
+        step = PlanStep(
+            id="test_step",
+            description="Test",
+            action=ActionSpec(action_type=ActionType.FUNCTION),
+        )
+        goal = Goal(
+            id="goal_1",
+            name="Test Goal",
+            description="A test goal",
+            success_criteria=[
+                SuccessCriterion(
+                    id="sc1", description="Complete task", metric="completion", target="100%"
+                ),
+            ],
+        )
+
+        judgment = asyncio.run(judge.evaluate(step, {"success": False}, goal))
+
+        assert judgment.action == JudgmentAction.RETRY
+        assert judgment.feedback == "Retry attempt {0}"
+
+    def test_feedback_template_type_error_fallback(self):
+        """Malformed template with invalid indexing should not crash."""
+        judge = HybridJudge()
+        judge.add_rule(
+            EvaluationRule(
+                id="malformed_feedback_type",
+                description="Matches and uses malformed feedback template",
+                condition="True",
+                action=JudgmentAction.RETRY,
+                feedback_template="Retry flag={success[0]}",
+            )
+        )
+
+        step = PlanStep(
+            id="test_step",
+            description="Test",
+            action=ActionSpec(action_type=ActionType.FUNCTION),
+        )
+        goal = Goal(
+            id="goal_1",
+            name="Test Goal",
+            description="A test goal",
+            success_criteria=[
+                SuccessCriterion(
+                    id="sc1", description="Complete task", metric="completion", target="100%"
+                ),
+            ],
+        )
+
+        judgment = asyncio.run(judge.evaluate(step, {"success": False}, goal))
+
+        assert judgment.action == JudgmentAction.RETRY
+        assert judgment.feedback == "Retry flag={success[0]}"
+
     def test_default_judge_rules(self):
         """Test that create_default_judge includes useful rules."""
         judge = create_default_judge()
